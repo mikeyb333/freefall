@@ -760,12 +760,24 @@ public final class Executor {
                 done.signal()
             }
         case .folder(let path):
-            // Finder, never the folder's default handler: a folder only ever shows in Finder.
-            guard let finder = ws.urlForApplication(withBundleIdentifier: "com.apple.finder") else { return "open_failed" }
-            ws.open([URL(fileURLWithPath: path, isDirectory: true)], withApplicationAt: finder, configuration: cfg) { _, e in
-                failed = e != nil
+            // Harness fork: through /usr/bin/open in its own process. A folder
+            // macOS guards (Downloads, Documents, Desktop) can raise a privacy
+            // question; through NSWorkspace that wait held this app's one
+            // LaunchServices queue, and every later open timed out until it
+            // was answered (18/12/2026). Finder, never the default handler.
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+            p.arguments = activate ? ["-b", "com.apple.finder", path] : ["-g", "-b", "com.apple.finder", path]
+            p.terminationHandler = { proc in
+                failed = proc.terminationStatus != 0
                 done.signal()
             }
+            do { try p.run() } catch { return "open_failed" }
+            if done.wait(timeout: .now() + 5) == .timedOut {
+                p.terminate()
+                return "open_timeout"
+            }
+            return failed ? "open_failed" : nil
         }
         if done.wait(timeout: .now() + 5) == .timedOut { return "open_timeout" }
         return failed ? "open_failed" : nil
