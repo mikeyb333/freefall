@@ -2,7 +2,8 @@
 
 When the safety gate asks before a risky line (sending, deleting, paying, a
 password, a terminal command), the app shows its pill. This mirror also
-writes the question to `~/.freefall/approvals/<id>.json`, so the Harness can
+writes the question to `~/.freefall/approvals/<id>.json` (only when the
+Harness made that folder, which says it is listening), so the Harness can
 put it in front of the person, speak it on a call and take their answer. The
 Harness answers by writing `<id>.answer.json` (`{"approved": true|false}`).
 Whichever answer comes first, the app's or the file's, wins; both files go
@@ -10,6 +11,11 @@ when the question ends, answered or not.
 
 The folder is the user's alone (0700). Freefall never approves anything
 itself: a question nobody answers is a refusal, as before.
+
+Task ends go the same way: when a task ends, `~/.freefall/ended/<task id>.json`
+holds how it ended (`outcome`: completed, stopped or needs_input), its title
+and its last notes, so the Harness can tell the orchestrator at once instead
+of it asking again and again. The Harness deletes the file once it has read it.
 """
 
 from __future__ import annotations
@@ -25,10 +31,11 @@ from typing import Any
 POLL_S = 0.25
 
 
-def approvals_dir() -> Path:
+def approvals_dir() -> Path | None:
+    """The folder, or None when the Harness is not listening (it makes the
+    folder, 0700, when its orchestrator mode is on). Nothing is written then."""
     d = Path.home() / ".freefall" / "approvals"
-    d.mkdir(mode=0o700, parents=True, exist_ok=True)
-    return d
+    return d if d.is_dir() else None
 
 
 def _write_atomic(path: Path, data: dict[str, Any]) -> None:
@@ -53,6 +60,9 @@ async def mirror(session: Any, key: str, summary: str, timeout_s: float, task: s
     """Write the question while the block runs and resolve `key` on the
     session when the Harness answers."""
     d = approvals_dir()
+    if d is None:
+        yield
+        return
     ask = d / f"{key}.json"
     answer = d / f"{key}.answer.json"
     now = time.time()
@@ -78,3 +88,36 @@ async def mirror(session: Any, key: str, summary: str, timeout_s: float, task: s
         for p in (ask, answer):
             with contextlib.suppress(OSError):
                 p.unlink()
+
+
+def ended_dir() -> Path | None:
+    """As `approvals_dir`: None unless the Harness made the folder."""
+    d = Path.home() / ".freefall" / "ended"
+    return d if d.is_dir() else None
+
+
+def task_ended(session: Any, task_id: int) -> None:
+    """Write how a task ended. Never raises: a full disk must not break a task."""
+    try:
+        d = ended_dir()
+        t = session.tasks.get(task_id)
+        if t is None or d is None:
+            return
+        view = session.describe_mcp(t)
+        _write_atomic(
+            d / f"{task_id}.json",
+            {
+                "task_id": task_id,
+                "title": getattr(t, "title", ""),
+                "outcome": view.get("outcome"),
+                "state": view.get("state"),
+                "notes": view.get("notes") or [],
+                "ended_at": time.time(),
+            },
+        )
+    except Exception:
+        pass
+
+
+def report_task_ends(session: Any) -> None:
+    session.tasks.on_done = lambda task_id: task_ended(session, task_id)

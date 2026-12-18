@@ -41,6 +41,9 @@ class Task:
 
 
 class TaskStore:
+    # Called with a task's id when it ends (harness_approvals.task_ended).
+    on_done: Callable[[int], None] | None = None
+
     """`next_id`: where new task ids come from. The brain's Hub passes one
     counter to every app session, so a task id is never reused while the
     brain runs: an MCP client still polling an id from before a reconnect
@@ -103,6 +106,8 @@ class TaskStore:
         self.db.execute("UPDATE tasks SET status='done', updated=? WHERE id=?", (time.time(), task_id))
         self.db.commit()
         self.log("task_done", "", task_id)
+        if self.on_done is not None:
+            self.on_done(task_id)
         return self.get(task_id)
 
     def get(self, task_id: int) -> Task | None:

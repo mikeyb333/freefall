@@ -15,6 +15,7 @@ from io import BytesIO
 
 from PIL import Image
 
+from .. import harness_approvals
 from .. import draw, instant
 from ..app_notes import AppNotes
 from ..audio import local_speech
@@ -269,6 +270,7 @@ class Session:
         # task_ids: the brain's counter, shared by every session (Hub), so an
         # id is never reused after a reconnect (public #1039).
         self.tasks = TaskStore(next_id=task_ids)
+        harness_approvals.report_task_ends(self)
         self.mode = "dry-run"
         self.modes = {"dry-run"}
         self.consent = False
