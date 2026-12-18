@@ -103,7 +103,10 @@ public final class BuddyModel: ObservableObject {
         didSet {}
     }
 
-    public var followPointer = true
+    @Published public var followPointer = true
+    /// Harness fork: with followPointer off the buddy is drawn only while
+    /// Freefall is busy (not idle), so it never sits on the screen between tasks.
+    public var shownWhenIdle: Bool { followPointer }
     /// Global frame of the visible pill (for click routing), set by the view.
     public var pillRect: CGRect?
     public var onStop: (() -> Void)?
