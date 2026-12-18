@@ -127,8 +127,7 @@ def report_task_ends(session: Any) -> None:
     session.tasks.on_done = lambda task_id: task_ended(session, task_id)
 
 
-# Apps where Return (or a typed line break) sends a message or runs a
-# command, so it still asks under the Harness return rule. Bundle ids, lower
+# Apps where Return (or a typed line break) sends a message, so it still asks under the Harness return rule. Bundle ids, lower
 # case; a prefix ending in "." covers a family.
 RETURN_ASKS_IN = (
     "com.apple.mobilesms", "com.apple.mail", "com.apple.facetime",
@@ -137,10 +136,10 @@ RETURN_ASKS_IN = (
     "com.microsoft.outlook", "ru.keepcoder.telegram", "org.telegram.desktop",
     "org.whispersystems.signal-desktop", "com.readdle.smartemail-mac",
     "com.facebook.archon", "us.zoom.xos", "com.superhuman.electron",
-    "com.apple.terminal", "com.googlecode.iterm2", "dev.warp.warp-stable",
-    "com.mitchellh.ghostty", "net.kovidgoyal.kitty", "org.alacritty",
-    "co.zeit.hyper", "com.github.wez.wezterm",
 )
+# Terminals are not listed (Mike, 18/12/2026): Return in a terminal runs
+# without asking, as his chats already run commands. The gate's deny list
+# (sudo, rm -rf and the rest) still refuses dangerous text outright.
 _RETURN_REASONS = ("the focused element is unknown", "multiline text presses return", "where return may send")
 
 

@@ -29,12 +29,26 @@ def test_return_runs_in_a_browser_calculator_or_finder():
         assert return_free_in(app), app
 
 
-def test_return_still_asks_in_messages_mail_and_terminals_or_an_unknown_app():
+def test_return_still_asks_in_messages_and_mail_or_an_unknown_app():
     from freefall.harness_approvals import return_free_in
 
-    for app in ["com.apple.MobileSMS", "com.apple.mail", "com.apple.Terminal", "com.googlecode.iterm2",
-                "com.tinyspeck.slackmacgap", None, ""]:
+    for app in ["com.apple.MobileSMS", "com.apple.mail", "com.tinyspeck.slackmacgap", None, ""]:
         assert not return_free_in(app), app
+
+
+def test_return_in_a_terminal_runs_without_asking():
+    from freefall.harness_approvals import return_free_in
+
+    for app in ["com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable"]:
+        assert return_free_in(app), app
+
+
+def test_dangerous_terminal_text_is_still_refused():
+    from freefall.commands import parse_line
+    from freefall.safety.gate import SafetyGate
+
+    g = SafetyGate(None, live=True, mode="mutating")
+    assert g.rule_check(parse_line('type "sudo rm -rf /\\n"')).action == "deny"
 
 
 def test_a_risk_score_or_a_risky_word_is_not_a_return_reason():
