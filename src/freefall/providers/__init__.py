@@ -30,6 +30,7 @@ VENDORS: dict[str, str] = {
     "ollama": "openai_compatible",
     "lmstudio": "openai_compatible",
     "vllm": "openai_compatible",
+    "claude-plan": "claude_plan",
     "chatgpt": "chatgpt",
     "codex": "chatgpt",
     "fake": "fake",
