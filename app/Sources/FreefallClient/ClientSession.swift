@@ -1016,10 +1016,21 @@ public final class ClientSession {
         return min(asked, cap)
     }
 
+    /// Harness fork: the Harness is listening when it has made
+    /// ~/.freefall/approvals. It puts the question to the person (spoken on a
+    /// call), so the pill waits as long as the brain does instead of the
+    /// Settings countdown (3 s by default), whose end counts as a refusal.
+    static var harnessListening: Bool {
+        var dir: ObjCBool = false
+        let path = (NSHomeDirectory() as NSString).appendingPathComponent(".freefall/approvals")
+        return FileManager.default.fileExists(atPath: path, isDirectory: &dir) && dir.boolValue
+    }
+
     func confirm(_ r: ConfirmRequest) {
         if let o = overlay {
+            let limit = Self.harnessListening ? max(r.countdown_s, confirmCountdown) : confirmCountdown
             o.model.requestConfirm(id: r.confirm_id, summary: r.summary,
-                                   countdown: Self.confirmWait(requested: r.countdown_s, limit: confirmCountdown))
+                                   countdown: Self.confirmWait(requested: r.countdown_s, limit: limit))
         } else {
             let ok = config.autoConfirm ?? false
             events.log("confirmation \(ok ? "approved" : "denied") by --confirm policy")
