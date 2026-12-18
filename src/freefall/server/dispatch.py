@@ -178,22 +178,13 @@ class WireGate(SafetyGate):
         send or run something: messaging and mail apps and terminals
         (harness_approvals.RETURN_ASKS_IN). Elsewhere (a browser's address
         bar, Calculator, Finder, Settings) they run. Read when the line is
-        about to run, from the client's report of the app in front, taken
-        only once it was read after the last command finished (as
-        SessionBrain.front_bundle); unknown, it asks as before. Any other
+        about to run, from macOS itself (the brain runs on the same Mac;
+        the client's report was rarely fresh enough); unknown, it asks. Any other
         reason to ask (a risky word, a delete or send shortcut, a risk
         score) still asks."""
         if not harness_approvals.return_reason(verdict.reason):
             return False
-        s = self.s
-        bundle = None
-        for _ in range(10):
-            b = s.state.get("frontmost_bundle")
-            focus = s.state.get("ax_focus")
-            if isinstance(b, str) and isinstance(focus, dict) and _cmd_serial(focus.get("after_cmd")) == s.serial:
-                bundle = b
-                break
-            await asyncio.sleep(0.1)
+        bundle = await asyncio.to_thread(_front_bundle_now)
         free = harness_approvals.return_free_in(bundle)
         print(f"return rule: {verdict.reason!r} in {bundle or 'an unknown app'}: {'runs' if free else 'asks'}",
               file=sys.stderr, flush=True)
@@ -429,6 +420,15 @@ RECOVERY_HINTS = {
 }
 MAX_RECOVERIES = 2  # refusals in a row before the task stops
 FOCUS_REPORT_LAG_S = 1.2  # a client.state this long after a focus move reflects it
+
+
+def _front_bundle_now():
+    """Harness fork: the frontmost app's bundle id, read from macOS now."""
+    from ..act.focus import MacFrontApp
+
+    f = MacFrontApp()
+    pid = f.front_pid()
+    return f.bundle_id(pid) if pid else None
 
 
 def _cmd_serial(cmd_id) -> int:

@@ -8,6 +8,9 @@ from freefall.server.dispatch import WireGate
 
 
 def gate(bundle, serial=6, after="c_000000000006"):
+    import freefall.server.dispatch as d
+
+    d._front_bundle_now = lambda: bundle
     g = WireGate.__new__(WireGate)
     asked = []
 
@@ -35,10 +38,10 @@ def test_return_in_safari_runs_without_asking():
     assert asyncio.run(g._return_is_free(Verdict("confirm", "multiline text presses Return"))) is True
 
 
-def test_return_in_messages_or_with_a_stale_report_asks():
+def test_return_in_messages_or_an_unknown_app_asks():
     g, _ = gate("com.apple.MobileSMS")
     assert asyncio.run(g._return_is_free(Verdict("confirm", "multiline text presses Return"))) is False
-    g, _ = gate("com.apple.Safari", serial=7)
+    g, _ = gate(None)
     assert asyncio.run(g._return_is_free(Verdict("confirm", "the focused element is unknown"))) is False
 
 
