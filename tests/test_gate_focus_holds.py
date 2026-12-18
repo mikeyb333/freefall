@@ -253,8 +253,8 @@ DIALOG = "Delete “Report 12”? This cannot be undone."
 @pytest.mark.parametrize(
     "name",
     [
-        "Don’t Save",
-        "Don't Save",
+        # Harness fork: "Don't Save" throws away unsaved work, so it asks
+        # (gate DATA_LOSS, tests/test_harness_quit_rule.py).
         "Fermer",
         "Schließen",
         "Cerrar",

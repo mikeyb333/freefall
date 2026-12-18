@@ -832,6 +832,10 @@ CLOSE_COMBOS = [{"cmd", "q"}, {"cmd", "w"}]
 # a tab or document, Ctrl+Q quits (Linux apps, Firefox, Chrome).
 WINDOWS_CLOSE_COMBOS = [{"option", "f4"}, {"control", "f4"}, {"control", "w"}, {"control", "q"}]
 CLOSE_REASON = "quits or closes"
+# Harness fork: buttons that throw away unsaved work ("Don't Save" in the
+# dialog a quit brings up). BACKS_OUT treats "Don't ..." as backing out, so
+# without this a quit with unsaved work could lose it without asking.
+DATA_LOSS = re.compile(r"^\s*(don['’]?t\s+save|discard(\s+(all|changes?|all\s+changes))?|revert(\s+changes)?|delete\s+draft)\s*\.?\s*$", re.I)
 
 
 # $'...' as bash reads it (ANSI-C quoting). One linear scan per string, no
@@ -2060,10 +2064,12 @@ class SafetyGate:
         help "Move to Trash", a Submit button); or a button in a dialog whose
         title or text is risky (OK under "Delete Report 12?"), unless the
         button backs out (Cancel, No)."""
-        if under and risky(under):
+        if under and (risky(under) or DATA_LOSS.search(under)):
             return f"target is {under}"
         for el in SafetyGate._elements(cmd, targets):
             names = element_names(el)
+            if any(DATA_LOSS.search(n) for n in names):
+                return f"target is {element_describe(el)}: it throws away unsaved work"
             if any(risky(n) for n in names):
                 return f"target is {element_describe(el)}"
             dialog = element_dialog(el)

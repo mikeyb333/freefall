@@ -19,6 +19,7 @@ class FakeSession:
 
 def test_an_answer_file_resolves_the_question_and_both_files_go(tmp_path, monkeypatch):
     monkeypatch.setattr(harness_approvals.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("FREEFALL_HARNESS_FILES", "1")
 
     async def run():
         s = FakeSession()
@@ -38,6 +39,7 @@ def test_an_answer_file_resolves_the_question_and_both_files_go(tmp_path, monkey
 
 def test_a_question_nobody_answers_leaves_nothing_behind(tmp_path, monkeypatch):
     monkeypatch.setattr(harness_approvals.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("FREEFALL_HARNESS_FILES", "1")
 
     async def run():
         s = FakeSession()
@@ -59,6 +61,7 @@ def test_a_malformed_answer_is_not_an_approval(tmp_path):
 
 def test_nothing_is_written_when_the_harness_is_not_listening(tmp_path, monkeypatch):
     monkeypatch.setattr(harness_approvals.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("FREEFALL_HARNESS_FILES", "1")
 
     async def run():
         async with harness_approvals.mirror(FakeSession(), "q", "delete file", 1):
@@ -71,6 +74,7 @@ def test_nothing_is_written_when_the_harness_is_not_listening(tmp_path, monkeypa
 
 def test_a_task_end_is_written_with_its_outcome(tmp_path, monkeypatch):
     monkeypatch.setattr(harness_approvals.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("FREEFALL_HARNESS_FILES", "1")
     (tmp_path / ".freefall" / "ended").mkdir(parents=True)
 
     class T:

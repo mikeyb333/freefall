@@ -139,6 +139,10 @@ class WireGate(SafetyGate):
             platform=getattr(session, "platform", None),
             fast_path=cfg.risk_fast_path,
         )
+        if not getattr(cfg, "ask_before_quit", True):
+            # Harness fork: quitting and closing run without a prompt; logging
+            # out (cmd+shift+q, cmd+option+shift+q) still asks.
+            self.close_combos = [{"cmd", "shift", "q"}]
 
         self.held = session.held
         self.line = session.typed_line

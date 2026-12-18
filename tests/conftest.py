@@ -174,3 +174,10 @@ def _tests_do_not_depend_on_the_host(request: pytest.FixtureRequest, monkeypatch
     yield
     if problems:
         pytest.fail("this test depends on the OS it runs on:\n  " + "\n  ".join(sorted(set(problems))))
+
+
+@pytest.fixture(autouse=True)
+def _no_harness_files(monkeypatch):
+    """Harness fork: tests never write approvals or task ends where a running
+    Harness reads them (~/.freefall/approvals, ~/.freefall/ended)."""
+    monkeypatch.setenv("FREEFALL_HARNESS_FILES", "0")

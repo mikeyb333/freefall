@@ -225,6 +225,10 @@ class Config:
     # that started this brain can turn it off per session (session.create
     # `confirmations: false`); other clients can only turn it on.
     confirmations: bool = True
+    # Harness fork: ask before quit and close shortcuts (cmd+q, cmd+w). Off,
+    # they run without a prompt; a "Don't Save" or "Discard" button in the
+    # dialog an unsaved document brings up still asks (gate DATA_LOSS).
+    ask_before_quit: bool = True
     # Providers and deciders an MCP caller (freefall_run_task) or the client's
     # live.start may choose besides `provider`, `decider` and `live_provider`
     # (safety/egress.py). Local ones are always allowed. An entry without a

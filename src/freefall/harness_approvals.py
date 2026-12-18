@@ -34,6 +34,8 @@ POLL_S = 0.25
 def approvals_dir() -> Path | None:
     """The folder, or None when the Harness is not listening (it makes the
     folder, 0700, when its orchestrator mode is on). Nothing is written then."""
+    if os.environ.get("FREEFALL_HARNESS_FILES") == "0":
+        return None  # Freefall's own tests: never the real folders
     d = Path.home() / ".freefall" / "approvals"
     return d if d.is_dir() else None
 
@@ -92,6 +94,8 @@ async def mirror(session: Any, key: str, summary: str, timeout_s: float, task: s
 
 def ended_dir() -> Path | None:
     """As `approvals_dir`: None unless the Harness made the folder."""
+    if os.environ.get("FREEFALL_HARNESS_FILES") == "0":
+        return None
     d = Path.home() / ".freefall" / "ended"
     return d if d.is_dir() else None
 
