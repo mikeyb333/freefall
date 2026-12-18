@@ -172,12 +172,42 @@ class WireGate(SafetyGate):
     def mouse_held(self, held=()):
         return super().mouse_held(set(held) | self.reported_held())
 
+    async def _return_is_free(self, verdict):
+        """Harness fork (Mike, 18/12/2026): Return, Space on an unknown
+        focus, and typed text with a line break ask only in apps where they
+        send or run something: messaging and mail apps and terminals
+        (harness_approvals.RETURN_ASKS_IN). Elsewhere (a browser's address
+        bar, Calculator, Finder, Settings) they run. Read when the line is
+        about to run, from the client's report of the app in front, taken
+        only once it was read after the last command finished (as
+        SessionBrain.front_bundle); unknown, it asks as before. Any other
+        reason to ask (a risky word, a delete or send shortcut, a risk
+        score) still asks."""
+        if not harness_approvals.return_reason(verdict.reason):
+            return False
+        s = self.s
+        bundle = None
+        for _ in range(10):
+            b = s.state.get("frontmost_bundle")
+            focus = s.state.get("ax_focus")
+            if isinstance(b, str) and isinstance(focus, dict) and _cmd_serial(focus.get("after_cmd")) == s.serial:
+                bundle = b
+                break
+            await asyncio.sleep(0.1)
+        free = harness_approvals.return_free_in(bundle)
+        print(f"return rule: {verdict.reason!r} in {bundle or 'an unknown app'}: {'runs' if free else 'asks'}",
+              file=sys.stderr, flush=True)
+        return free
+
     async def ask(self, cmd, verdict):
         s = self.s
         if not getattr(s.cfg, "ask_on_return_everywhere", True):
-            free = await self._return_is_free(verdict)
+            try:
+                free = await self._return_is_free(verdict)
+            except Exception as exc:  # never a refusal because of this rule: ask as before
+                print(f"return rule failed, asking: {exc!r}", file=sys.stderr, flush=True)
+                free = False
             if free:
-                await s.label("Working")
                 return True
         key = uuid.uuid4().hex
         await s.label("Waiting for you")
@@ -435,29 +465,6 @@ class SessionBrain(Brain):
         if isinstance(self.executor, WireSink):
             self.executor.stopping = self._stopping
             self.executor.releasing = lambda: self._releasing
-
-    async def _return_is_free(self, verdict):
-        """Harness fork (Mike, 18/12/2026): Return, Space on an unknown
-        focus, and typed text with a line break ask only in apps where they
-        send or run something: messaging and mail apps and terminals
-        (harness_approvals.RETURN_ASKS_IN). Elsewhere (a browser's address
-        bar, Calculator, Finder, Settings) they run. Read when the line is
-        about to run, from a fresh report of the app in front; unknown, it
-        asks as before. Any other reason to ask (a risky word, a delete or
-        send shortcut, a risk score) still asks."""
-        if not harness_approvals.return_reason(verdict.reason):
-            return False
-        bundle = None
-        for _ in range(10):
-            bundle = await self.front_bundle()
-            if bundle:
-                break
-            await asyncio.sleep(0.1)
-        if not bundle:
-            bundle = self.executor.s.state.get("frontmost_bundle") if self.executor.s.target_app else None
-        free = harness_approvals.return_free_in(bundle)
-        print(f"return rule: {verdict.reason!r} in {bundle or 'an unknown app'}: {'runs' if free else 'asks'}", file=sys.stderr, flush=True)
-        return free
 
     def frontmost_app(self):
         """The client's last report (client.state); None in Private mode when

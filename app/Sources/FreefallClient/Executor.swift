@@ -444,7 +444,15 @@ public final class Executor {
             break
         }
 
-        guard let pid = targetPID(at: cursor) else { return fail("no_target_app") }
+        // Harness fork: with apps brought forward, keys and typing go to the
+        // app the task last opened or acted in, else the app in front, never
+        // to whatever sits under the person's own pointer.
+        var keysOnly = false
+        switch cmd {
+        case .type, .press, .hold, .release: keysOnly = true
+        default: break
+        }
+        guard let pid = targetPID(at: bringToFront && keysOnly ? nil : cursor) else { return fail("no_target_app") }
         if !held.isEmpty && lastPID != pid {
             releaseAll()
             return fail("target_changed")
