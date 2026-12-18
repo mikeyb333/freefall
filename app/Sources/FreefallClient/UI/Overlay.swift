@@ -92,7 +92,7 @@ struct OverlayRootView: View {
                     .position(local(r.point))
                     .allowsHitTesting(false)
             }
-            if model.visible && onThisScreen && (model.shownWhenIdle || model.state != .idle) {
+            if model.visible && onThisScreen && model.busyForHarness {
                 BuddyView(state: model.state, micLevel: model.micLevel, time: pose.time, breath: pose.breath,
                           burst: model.burstStart.map { pose.time - $0 })
                     .scaleEffect(pose.scale, anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
@@ -209,7 +209,7 @@ struct PillContent: View {
                 ConfirmPill(summary: c.summary, remaining: c.remaining(at: time), total: c.total, hovering: c.hoverStart != nil,
                             onApprove: { model.answerConfirm(true, source: $0) }, onCancel: { model.answerConfirm(false) })
                     .onHover { model.hoverConfirm($0) }
-            } else if model.state != .idle && !model.labelText.isEmpty {
+            } else if model.state != .idle && model.busyForHarness && !model.labelText.isEmpty {
                 LabelPill(state: model.state, text: model.labelText, time: time, onStop: { model.onStop?() })
             }
         }

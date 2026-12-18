@@ -145,6 +145,13 @@ BACKGROUND_HINT = (
     "pressing keys there. An app you open stays behind the window in front in this mode (it never comes to "
     "the front), and keys go to it all the same: never open it again to bring it forward."
 )
+# Harness fork (bring_to_front): the app a task works in comes to the front,
+# while the user's pointer still stays theirs.
+BACKGROUND_FRONT_HINT = (
+    "Mode: background. You act inside app windows while the user keeps their own mouse pointer. "
+    "The app you open or click in comes to the front, and keys go to it. Open an app with open \"Name\" "
+    "rather than Spotlight, and click inside a window before typing or pressing keys there."
+)
 
 GRID_NOTE = "coordinates are on a 0-1000 grid over the attached screenshot: 0 0 is top-left, 1000 1000 bottom-right"
 

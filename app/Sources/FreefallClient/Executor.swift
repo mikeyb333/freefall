@@ -81,6 +81,11 @@ public final class Executor {
     /// app's window. Sessions set this from the capture mode: on in Private
     /// mode, off when the whole screen is shared (the agent may act on any window).
     public var restrictClicksToTarget = true
+    /// Harness fork: in Background mode, bring the app a task acts in to the
+    /// front (open activates it; each action first activates its app) while
+    /// the pointer stays the user's. Set from the app's harnessBringToFront.
+    public var bringToFront = false
+    var lastFrontPID: pid_t?
     /// Drive mode with a target app: every on-screen window that can take the
     /// click now, front to back, marked when the target owns it; nil when the
     /// target is not running. Replaceable in tests.
@@ -409,6 +414,19 @@ public final class Executor {
         }
     }
 
+    /// Harness fork: activate the target app if another app is in front,
+    /// then give it a moment to take focus. Never moves the pointer.
+    func bringForward(_ pid: pid_t) {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier != pid,
+              let app = NSRunningApplication(processIdentifier: pid) else { lastFrontPID = pid; return }
+        app.activate(options: [])
+        for _ in 0..<10 {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { break }
+            usleep(30_000)
+        }
+        lastFrontPID = pid
+    }
+
     func background(_ cmd: Command, planned: [OSEvent], planHeld: HeldState, cursor: CGPoint?, selection: SelectedAll?) -> ExecOutcome {
         func fail(_ why: String) -> ExecOutcome { ExecOutcome(ok: false, error: why, via: "none", planned: planned, cursor: cursor) }
 
@@ -433,6 +451,7 @@ public final class Executor {
         }
         lastPID = pid
         launchingPath = nil  // a click on another app names where keys go now
+        if bringToFront { bringForward(pid) }
         if let selection, case .type(let text) = cmd {
             return replaceSelection(selection, text: text, pid: pid, requested: nil, planned: planned)
         }
@@ -800,7 +819,7 @@ public final class Executor {
             return ExecOutcome(ok: true, via: "dry-run", postedAt: clock.now(), observed: ["open": kind])
         }
         let t = clock.now()
-        if let err = performOpen(target, mode == .drive) { return fail(err) }
+        if let err = performOpen(target, mode == .drive || bringToFront) { return fail(err) }
         // Background opens without bringing the app forward, so nothing says
         // where the next keys go: a `press cmd+l` straight after `open
         // "Safari"` came back as no_target_app, or went to the app used before.

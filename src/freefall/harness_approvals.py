@@ -125,3 +125,34 @@ def task_ended(session: Any, task_id: int) -> None:
 
 def report_task_ends(session: Any) -> None:
     session.tasks.on_done = lambda task_id: task_ended(session, task_id)
+
+
+# Apps where Return (or a typed line break) sends a message or runs a
+# command, so it still asks under the Harness return rule. Bundle ids, lower
+# case; a prefix ending in "." covers a family.
+RETURN_ASKS_IN = (
+    "com.apple.mobilesms", "com.apple.mail", "com.apple.facetime",
+    "com.tinyspeck.slackmacgap", "net.whatsapp.whatsapp", "desktop.whatsapp",
+    "com.hnc.discord", "com.microsoft.teams", "com.microsoft.teams2",
+    "com.microsoft.outlook", "ru.keepcoder.telegram", "org.telegram.desktop",
+    "org.whispersystems.signal-desktop", "com.readdle.smartemail-mac",
+    "com.facebook.archon", "us.zoom.xos", "com.superhuman.electron",
+    "com.apple.terminal", "com.googlecode.iterm2", "dev.warp.warp-stable",
+    "com.mitchellh.ghostty", "net.kovidgoyal.kitty", "org.alacritty",
+    "co.zeit.hyper", "com.github.wez.wezterm",
+)
+_RETURN_REASONS = ("the focused element is unknown", "multiline text presses return", "where return may send")
+
+
+def return_reason(reason: str) -> bool:
+    """Is this verdict asking only because of Return, Space or a line break?"""
+    r = (reason or "").lower()
+    return any(x in r for x in _RETURN_REASONS) and not r.startswith("risk ")
+
+
+def return_free_in(bundle: str | None) -> bool:
+    """May a Return-only question run without asking in this app?"""
+    if not bundle:
+        return False
+    b = bundle.lower()
+    return not any(b == x or (x.endswith(".") and b.startswith(x)) for x in RETURN_ASKS_IN)

@@ -229,6 +229,13 @@ class Config:
     # they run without a prompt; a "Don't Save" or "Discard" button in the
     # dialog an unsaved document brings up still asks (gate DATA_LOSS).
     ask_before_quit: bool = True
+    # Harness fork: false = Return, Space on an unknown focus and multiline
+    # text ask only in messaging, mail and terminal apps (dispatch ask).
+    ask_on_return_everywhere: bool = True
+    # Harness fork: Background mode brings the app a task works in to the
+    # front (the helper app reads harnessBringToFront); the pointer still
+    # stays the user's.
+    bring_to_front: bool = False
     # Providers and deciders an MCP caller (freefall_run_task) or the client's
     # live.start may choose besides `provider`, `decider` and `live_provider`
     # (safety/egress.py). Local ones are always allowed. An entry without a

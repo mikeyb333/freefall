@@ -107,6 +107,14 @@ public final class BuddyModel: ObservableObject {
     /// Harness fork: with followPointer off the buddy is drawn only while
     /// Freefall is busy (not idle), so it never sits on the screen between tasks.
     public var shownWhenIdle: Bool { followPointer }
+    /// Harness fork: shown at all? Not when idle; and with following off,
+    /// not when stopped or paused either, so nothing is left on screen after
+    /// a stop or a refused or expired approval.
+    public var busyForHarness: Bool {
+        if state == .idle { return shownWhenIdle }
+        if !shownWhenIdle && state == .paused { return false }
+        return true
+    }
     /// Global frame of the visible pill (for click routing), set by the view.
     public var pillRect: CGRect?
     public var onStop: (() -> Void)?
